@@ -186,7 +186,8 @@ export function ToolkitTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             className={cn(
-              "relative z-10 inline-flex shrink-0 items-center gap-2 rounded-full min-h-[44px] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em]",
+              // Tighter on a phone so all four tabs fit without hiding two off-screen.
+"relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full min-h-[44px] px-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] sm:gap-2 sm:px-4 sm:tracking-[0.2em]",
               "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint motion-reduce:transition-none",
               selected ? "text-paper" : "text-ink/60 hover:text-ink",
             )}
@@ -195,7 +196,8 @@ export function ToolkitTabs({
             <span
               className={cn(
                 "text-[10px] tabular-nums",
-                selected ? "text-paper/70" : "text-ink/55",
+                // On a phone only the open tab shows its count, so all four fit.
+                selected ? "text-paper/70" : "text-ink/55 max-sm:hidden",
               )}
             >
               {formatCount(tab.count)}

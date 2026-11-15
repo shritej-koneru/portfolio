@@ -1,17 +1,29 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 
+import { revealClass, useInView } from "@/components/case-study/use-in-view";
 import { AboutJourney } from "@/components/sections/about-journey";
 import { FeaturedProjects } from "@/components/sections/featured-projects";
 import { IntroAbout } from "@/components/sections/intro-about";
-import { OpenSourceActivity } from "@/components/sections/open-source-activity";
 import { ResumeImpact } from "@/components/sections/resume-impact";
 import { TechnicalToolkit } from "@/components/sections/technical-toolkit";
 import { SectionMenu } from "@/components/section-menu";
 import { SiteFooter } from "@/components/site-footer";
-import ContactWithGlobeDemo from "@/components/contact-with-globe-demo";
+import { TopBar } from "@/components/top-bar";
 import BlueprintInkReveal from "@/components/ui/blueprint-ink-reveal";
 import InkReveal from "@/components/ui/ink-reveal";
 import { usePageTitle } from "@/lib/router";
+
+// The two heaviest canvases (the skyline, and the globe with d3 + topojson) load
+// after first paint. Each fallback reserves the scene's footprint and keeps its
+// anchor, so a #hash jump and the page height do not move when the chunk lands.
+const OpenSourceActivity = lazy(() =>
+  import("@/components/sections/open-source-activity").then((m) => ({
+    default: m.OpenSourceActivity,
+  })),
+);
+const ContactWithGlobeDemo = lazy(
+  () => import("@/components/contact-with-globe-demo"),
+);
 
 /** Blueprint paper (#F2F0E9) — stable reference so the canvas never re-inits. */
 const MASK_COLOR: [number, number, number] = [242, 240, 233];
@@ -49,11 +61,15 @@ const NAME_WORDMARK = "SHRITEJ\nKONERU";
 export function HomePage() {
   const [hasInteracted, setHasInteracted] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const { ref: heroCopyRef, inView: heroCopyIn } = useInView<HTMLDivElement>({
+    threshold: 0.4,
+  });
 
   usePageTitle("Shritej Koneru");
 
   return (
     <>
+      <TopBar />
       <main className="w-full">
         {/* ---------------------------------------------------------------- */}
         {/* Scene 1 — ink reveal                                              */}
@@ -81,6 +97,22 @@ export function HomePage() {
             lifetime={10000}
             cleared={revealed}
           />
+
+          {/* Who this is, readable before any interaction — the ink hides the
+              photo, so without this the first screen is blank paper. It fades
+              with the hint once the reader starts wiping. */}
+          <div
+            className={`pointer-events-none absolute inset-x-0 top-1/2 z-30 -translate-y-1/2 px-6 text-center transition-opacity duration-700 ${
+              hasInteracted || revealed ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <p className="animate-in fade-in slide-in-from-bottom-3 fill-mode-backwards font-display text-4xl font-semibold tracking-tight text-ink [animation-duration:900ms] motion-reduce:animate-none sm:text-6xl">
+              Shritej Koneru
+            </p>
+            <p className="mt-3 animate-in fade-in slide-in-from-bottom-2 fill-mode-backwards font-mono [animation-delay:200ms] [animation-duration:900ms] motion-reduce:animate-none text-[11px] font-medium uppercase tracking-[0.3em] text-ink/70 sm:text-xs">
+              Computer Science Student · Developer · Builder
+            </p>
+          </div>
 
           <div
             className={`pointer-events-none absolute inset-x-0 bottom-10 z-30 flex justify-center transition-opacity duration-700 ${
@@ -147,22 +179,45 @@ export function HomePage() {
                 className="[touch-action:pan-y]"
               />
 
-              <div className="mx-auto mt-10 flex max-w-2xl flex-col items-center gap-5 text-center sm:mt-12">
+              {/* The standfirst, the line and the buttons arrive one after the
+                  other once the plate is on screen. */}
+              <div
+                ref={heroCopyRef}
+                className="mx-auto mt-10 flex max-w-2xl flex-col items-center gap-5 text-center sm:mt-12"
+              >
                 {/* The plate's standfirst. It was 10px at `ink/55`, which is
                     under the floor the page keeps for mono that is meant to be
                     read, so it is 11px at `ink/60` and `font-medium` — small,
                     but legible on the paper at any zoom. */}
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.3em] text-ink/60">
+                <p
+                  {...revealClass(
+                    heroCopyIn,
+                    0,
+                    "font-mono text-[11px] font-medium uppercase tracking-[0.3em] text-ink/60",
+                  )}
+                >
                   Computer Science Student · Developer · Builder
                 </p>
-                <p className="font-display text-xl leading-tight text-ink sm:text-2xl">
+                <p
+                  {...revealClass(
+                    heroCopyIn,
+                    140,
+                    "font-display text-xl leading-tight text-ink sm:text-2xl",
+                  )}
+                >
                   Turning ideas into working software.
                 </p>
 
-                <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
+                <div
+                  {...revealClass(
+                    heroCopyIn,
+                    280,
+                    "mt-2 flex flex-col items-center gap-3 sm:flex-row sm:gap-4",
+                  )}
+                >
                   <a
                     href="#work"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-paper transition-colors hover:bg-blueprint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-paper transition duration-200 hover:-translate-y-0.5 hover:bg-blueprint active:translate-y-0 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     Explore Projects
                   </a>
@@ -171,7 +226,7 @@ export function HomePage() {
                       with the about block directly below this row. */}
                   <a
                     href="#about"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-ink/25 px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-ink/80 transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-ink/25 px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-ink/80 transition duration-200 hover:-translate-y-0.5 hover:border-ink hover:text-ink active:translate-y-0 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     Journey
                   </a>
@@ -217,7 +272,13 @@ export function HomePage() {
         {/* ---------------------------------------------------------------- */}
         {/* Scene 04 — contribution skyline over the live GitHub history       */}
         {/* ---------------------------------------------------------------- */}
-        <OpenSourceActivity />
+        <Suspense
+          fallback={
+            <section id="open-source" className="min-h-[100svh] bg-ink" />
+          }
+        >
+          <OpenSourceActivity />
+        </Suspense>
 
         {/* ---------------------------------------------------------------- */}
         {/* Scene 05 — about and the journey timeline                          */}
@@ -233,7 +294,9 @@ export function HomePage() {
         {/* Scene 07 — contact, with the wireframe globe and the message form  */}
         {/* ---------------------------------------------------------------- */}
         <div id="contact">
-          <ContactWithGlobeDemo />
+          <Suspense fallback={<div className="min-h-[100svh]" />}>
+            <ContactWithGlobeDemo />
+          </Suspense>
         </div>
 
         {/* ---------------------------------------------------------------- */}

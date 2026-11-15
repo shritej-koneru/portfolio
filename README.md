@@ -1,8 +1,36 @@
 # Portfolio — Digital Blueprint
 
-Personal developer portfolio for **shritejkoneru.tech**, built as a "Digital
-Blueprint": architectural line-work, ink-reveal interactions and technical
-typography.
+Personal developer portfolio of **Shritej Koneru** — Computer Science student,
+developer and builder — live at **[shritejkoneru.tech](https://shritejkoneru.tech)**.
+It is built as a "Digital Blueprint": architectural line-work, ink-reveal
+interactions and technical typography.
+
+**What's on it:** 14 projects (a 3D works wheel, with full case studies for
+EquiAlert and RetroOS), a live GitHub contribution skyline, a career timeline,
+a toolkit, a working contact form and a downloadable resume.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+```
+
+Everything below is the design and engineering notes for the site.
+
+## Navigation and sharing
+
+- **Top bar** (`src/components/top-bar.tsx`) — name, Work / Journey / Toolkit /
+  Contact, and a plain **Resume** download. The right-click index below is an
+  extra, not the only way around. Section links are hidden below `sm`.
+- **First screen** carries the name and role as text, so it is readable before
+  the ink is wiped; both fade once the reader starts wiping.
+- **Link previews and search** — `index.html` has canonical, Open Graph, Twitter
+  and `Person` JSON-LD tags (preview image: `public/images/og-image.jpg`), and
+  `public/robots.txt` and `public/sitemap.xml` list every page. **Adding a
+  project means adding its `/work/<slug>` line to the sitemap.**
+- **Code-splitting** — the contribution skyline and the contact globe
+  (d3 + topojson) are `React.lazy` chunks in `src/pages/home.tsx`. Each
+  fallback keeps the scene's anchor id and a full-height footprint so a `#hash`
+  jump does not move when the chunk lands.
 
 - **Stack:** Vite + React 18 + TypeScript + Tailwind CSS
 - **Deploy:** Vercel (static `dist/`), project `portfolio` on the Custom Craft Team account
@@ -103,6 +131,8 @@ becomes its containing block.
 - A context menu asked for from the keyboard (Menu key, Shift+F10) arrives at
   0,0, so it is anchored to the focused element instead.
 - Project pages keep the browser's own menu; the index is the home page's.
+- On the home page too, links, images and form fields keep the browser's menu
+  (open in new tab, copy link, paste); only empty page space opens the index.
 
 ## Orbital cursor
 
@@ -313,7 +343,10 @@ city) and the two profile links, then the timeline.
 piece of data**:
 
 - **Motion allowed and the viewport at least 640px tall** — a pinned horizontal
-  track, on a phone as well as a desktop. The heading and the introduction stay in
+  track, on a phone as well as a desktop. (On a phone each block is most of the
+  screen wide, so its lines start rising as it *enters* — `popAt` in
+  `timeline.tsx` — instead of waiting until it is fully in view, which left the
+  text clipped and undrawn until it reached the left corner.) The heading and the introduction stay in
   the page's normal flow; the timeline band then holds the viewport while the
   reader keeps scrolling, carrying a rule and the milestones that belong to it
   from right to left. The milestones alternate above and below the line at every
@@ -398,7 +431,7 @@ Everything comes from one file: **`src/data/timeline.ts`**.
    }
    ```
 
-2. Nothing else to wire up. The list is sorted chronologically (`start`) and the
+2. Nothing else to wire up. The list is sorted newest first (`start`) and the
    section lengthens its own scroll, adds a stop and re-times the reveals for the
    new count.
 
@@ -517,11 +550,15 @@ should poll.
 The scene that closes the page, in
 `src/components/sections/resume-impact.tsx`. It sits on the same blueprint paper
 and the same 48px ink module as the rest of the page, so it reads as one more
-plate on the drawing rather than a room of its own. At rest it is one line of
-type, one button and nothing else — no floor, no document, no decoration.
-Pressing it stages a floor, drops a page onto it, cracks the ground where it
-lands, holds on the result for two seconds, hands the real PDF to the browser,
-and takes the whole scene back down so it can be run again.
+plate on the drawing rather than a room of its own. At rest the page hovers over
+its shadow, breathing, and tips toward a mouse pointer; the button and a status
+line sit under it. Pressing the button winds the page up and throws it out
+through the top of the stage, drops it onto a floor that has arrived underneath,
+cracks the ground where it lands, hands the real PDF to the browser **about two
+seconds after the press** (`HAND_OVER_AT`), stamps the page `Issued`, holds
+briefly, and lifts the page back to its hover so it can be run again. The status
+line stays on screen throughout, so `Download initiated` is visible when it
+happens. The top bar's **Resume** link remains the instant, no-animation route.
 
 Everything the break throws is ink: the cracks, the ring, the scuff left at the
 epicentre and the dust are all `#111318`, because ground that gives way is dark

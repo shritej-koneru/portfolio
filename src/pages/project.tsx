@@ -54,7 +54,9 @@ export function ProjectPage({ slug }: { slug: string }) {
   const next = projects[(index + 1) % projects.length];
 
   return (
-    <main className="w-full bg-background">
+    // A short fade as the page arrives, so opening a project from the wheel (or
+    // turning to the next one) is a transition rather than a cut.
+    <main className="w-full animate-in bg-background fade-in duration-500 motion-reduce:animate-none">
       <ProjectBar project={project} index={index} total={projects.length} />
 
       {study ? (

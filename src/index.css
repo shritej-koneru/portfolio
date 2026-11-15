@@ -93,6 +93,29 @@
   }
 
   /*
+   * A nav link's underline draws in from the left on hover and focus, and
+   * retracts to the right when the pointer leaves. Reduced motion gets the
+   * underline without the draw.
+   */
+  .nav-link {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 100% calc(100% - 10px);
+    background-size: 0% 1px;
+    transition: background-size 0.3s ease, color 0.2s ease;
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    background-position: 0% calc(100% - 10px);
+    background-size: 100% 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link {
+      transition: none;
+    }
+  }
+
+  /*
    * The orbital cursor (`src/components/blueprint-cursor.tsx`).
    *
    * Every control on the site asks for a cursor of its own — a hand on a link,

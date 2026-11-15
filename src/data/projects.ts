@@ -53,8 +53,15 @@ export interface Project {
 
 export const GITHUB_PROFILE = "https://github.com/shritej-koneru";
 
-/** Temporary Digital Blueprint covers — see scripts/generate-project-covers.mjs */
-const cover = (slug: string) => `/images/projects/${slug}.svg`;
+/**
+ * Slugs that have a real screenshot at `public/images/projects/<slug>.jpg`.
+ * Add a slug here when its screenshot lands; every other project keeps the
+ * generated Digital Blueprint placeholder (scripts/generate-project-covers.mjs).
+ */
+const REAL_COVERS = new Set<string>(["equialert", "retroos"]);
+
+const cover = (slug: string) =>
+  `/images/projects/${slug}.${REAL_COVERS.has(slug) ? "jpg" : "svg"}`;
 
 export const projects: Project[] = [
   {

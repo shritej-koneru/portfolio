@@ -38,6 +38,16 @@ export function SectionMenu() {
     const onContextMenu = (event: MouseEvent) => {
       if (event.defaultPrevented) return;
 
+      // Links, images and fields keep the browser's own menu (open in a new
+      // tab, copy link, paste) — only empty page space opens the site index.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("a[href], img, input, textarea, select") &&
+        !panelRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+
       // The browser's menu never appears on this page, the panel's own rows
       // included; a right-click there simply leaves the panel where it is.
       event.preventDefault();

@@ -9,3 +9,8 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# local screenshots and Playwright output
+/.*.png
+.playwright-mcp/
+docs/screenshots/

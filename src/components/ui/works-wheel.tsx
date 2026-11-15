@@ -471,7 +471,10 @@ export const WorksWheel = React.forwardRef<WorksWheelHandle, WorksWheelProps>(
         </div>
 
         <ol
-          className="text-muted-foreground absolute top-[7.5%] right-[2.5%] text-right leading-[1.75]"
+          // The index is sized off the stage, so on a phone it came out ~3.5px
+          // and unreadable. The pinned scroll and the details panel carry the
+          // same projects there, so it is hidden below `sm`.
+          className="text-muted-foreground absolute top-[7.5%] right-[2.5%] text-right leading-[1.75] max-sm:hidden"
           style={{ fontSize: metrics.index }}
         >
           {items.map((item, i) => (

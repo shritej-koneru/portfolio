@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { revealClass, useInView } from "@/components/case-study/use-in-view";
 import { WorksWheel, type WorksWheelHandle, type WorksWheelItem } from "@/components/ui/works-wheel";
 import {
   ProjectActions,
@@ -53,7 +54,12 @@ function ProjectDetails({
   total: number;
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-10">
+    // Keyed by project, so each stop of the wheel brings its details in with a
+    // short rise instead of the text swapping in place.
+    <div
+      key={project.slug}
+      className="flex animate-in fade-in slide-in-from-bottom-2 flex-col gap-4 duration-300 motion-reduce:animate-none sm:flex-row sm:items-start sm:justify-between sm:gap-10"
+    >
       <div className="min-w-0 max-w-2xl">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink/40">
           {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
@@ -97,7 +103,7 @@ function ProjectList({
         <li
           key={project.slug}
           data-cursor="frame"
-          className="flex flex-col overflow-hidden rounded-xl border border-ink/12 bg-card"
+          className="flex flex-col overflow-hidden rounded-xl border border-ink/12 bg-card transition duration-300 hover:-translate-y-1 hover:border-ink/30 hover:shadow-[0_18px_30px_-22px_rgba(17,19,24,0.45)] motion-reduce:transform-none motion-reduce:transition-none"
         >
           {!compact && project.image ? (
             <img
@@ -162,6 +168,10 @@ export function FeaturedProjects() {
   const [activeIndex, setActiveIndex] = React.useState(0);
   const safeIndex = Math.min(activeIndex, Math.max(count - 1, 0));
   const activeProject = featured[safeIndex];
+
+  const { ref: headRef, inView: headIn } = useInView<HTMLDivElement>({
+    threshold: 0.3,
+  });
 
   const pinRef = React.useRef<HTMLDivElement>(null);
   const wheelRef = React.useRef<WorksWheelHandle>(null);
@@ -230,17 +240,34 @@ export function FeaturedProjects() {
       aria-labelledby="work-heading"
       className="relative scroll-mt-24 border-t border-ink/10 bg-background pt-20 sm:pt-28"
     >
-      <div className="mx-auto max-w-7xl px-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-blueprint">
+      {/* The same staggered entrance the other plates' headings make. */}
+      <div ref={headRef} className="mx-auto max-w-7xl px-6">
+        <p
+          {...revealClass(
+            headIn,
+            0,
+            "font-mono text-[11px] uppercase tracking-[0.32em] text-blueprint",
+          )}
+        >
           03 / Selected Work
         </p>
         <h2
           id="work-heading"
-          className="mt-4 font-display text-4xl tracking-tight text-ink sm:text-5xl"
+          {...revealClass(
+            headIn,
+            120,
+            "mt-4 font-display text-4xl tracking-tight text-ink sm:text-5xl",
+          )}
         >
           Things I&apos;ve Built.
         </h2>
-        <p className="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-ink/70">
+        <p
+          {...revealClass(
+            headIn,
+            240,
+            "mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-ink/70",
+          )}
+        >
           Full-stack web apps, Android apps and a handful of AI experiments.
         </p>
       </div>

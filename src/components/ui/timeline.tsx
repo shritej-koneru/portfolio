@@ -99,6 +99,23 @@ interface TrackGeometry {
    * same amount of scrolling, whatever the milestone count.
    */
   revealTravel: number;
+  /**
+   * Where a copy's left edge is on screen, in `vw`, when its pop begins. Wide
+   * waits for the whole block to be in view (`100 - item`). A phone cannot: the
+   * block is most of the screen, so waiting meant the text sat clipped at the
+   * right edge with no lines drawn, then appeared late near the left corner.
+   * Starting as the block enters lets the lines rise while it crosses the screen.
+   */
+  popAt: number;
+  /**
+   * The earliest a milestone may pop, as progress: `(index + floorBase) *
+   * floorStep`. It spaces out the first few, which are already on screen when the
+   * pin begins. Wide keeps its original floor; on a phone that floor was longer
+   * than a milestone's natural arrival, so the third and later blocks sat on
+   * screen with their lines still hidden.
+   */
+  floorBase: number;
+  floorStep: number;
 }
 
 const WIDE: TrackGeometry = {
@@ -109,16 +126,22 @@ const WIDE: TrackGeometry = {
   copyGapVh: 8,
   stemVh: 6,
   revealTravel: 33,
+  popAt: 66,
+  floorBase: 1,
+  floorStep: 0.05,
 };
 const NARROW: TrackGeometry = {
   head: 52,
-  item: 82,
-  gap: 12,
-  pinPerItem: 12,
+  item: 70,
+  gap: 10,
+  pinPerItem: 11,
   copyGapVh: 5,
   stemVh: 4,
-  copyMax: "26rem",
-  revealTravel: 15,
+  copyMax: "24rem",
+  revealTravel: 24,
+  popAt: 88,
+  floorBase: 0,
+  floorStep: 0.03,
 };
 
 /**
@@ -236,7 +259,7 @@ function MilestoneText({
           // pure vw size collapses to single digits on a phone, and the floor is
           // set for the phone rather than for the narrowest desktop window.
           track
-            ? "text-[clamp(1.125rem,1.45vw,1.9rem)]"
+            ? "text-[clamp(1.05rem,1.45vw,1.9rem)]"
             : "text-lg sm:text-xl",
         )}
       >
@@ -261,7 +284,7 @@ function MilestoneText({
           // The pinned column is a third of the viewport on desktop and four
           // fifths of it on a phone, so the same px would be a dense measure on
           // one and a cramped one on the other.
-          track ? "text-[14px] lg:text-[13px]" : "text-sm sm:text-base",
+          track ? "text-[13px]" : "text-sm sm:text-base",
         )}
       >
         {item.description}
@@ -350,6 +373,9 @@ function PinnedTimeline({
     copyGapVh,
     stemVh,
     revealTravel,
+    popAt,
+    floorBase,
+    floorStep,
   } = geometry;
   const stepVw = step(geometry);
 
@@ -393,12 +419,16 @@ function PinnedTimeline({
     (index: number) => {
       const trackX = head + index * stepVw;
       if (slideVw <= 0) return 0;
-      const arrived = clamp((trackX - (100 - itemW)) / slideVw, 0, 1);
+      const arrived = clamp((trackX - popAt) / slideVw, 0, 1);
       const leftEdge = trackX / slideVw;
       const latest = Math.min(LAST_POP, Math.max(leftEdge - pop, 0));
-      return clamp(Math.max(arrived, (index + 1) * 0.05), 0, latest);
+      return clamp(
+        Math.max(arrived, (index + floorBase) * floorStep),
+        0,
+        latest,
+      );
     },
-    [head, itemW, pop, stepVw, slideVw],
+    [head, popAt, pop, stepVw, slideVw, floorBase, floorStep],
   );
 
   React.useLayoutEffect(() => {

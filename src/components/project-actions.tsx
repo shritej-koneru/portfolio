@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  */
 
 const ACTION_CLASS =
-  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "group inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] transition duration-200 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const PRIMARY_CLASS = cn(ACTION_CLASS, "bg-ink text-paper hover:bg-blueprint");
 const SECONDARY_CLASS = cn(
@@ -34,7 +34,11 @@ const DETAIL_CLASS =
 
 export function ExtIcon() {
   return (
-    <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden="true">
+    <svg
+      viewBox="0 0 12 12"
+      className="size-2.5 transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px motion-reduce:transition-none"
+      aria-hidden="true"
+    >
       <path
         d="M3 9 9 3M4 3h5v5"
         fill="none"
@@ -128,10 +132,10 @@ export function TechChips({
         <li
           key={item}
           className={cn(
-            "rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em]",
+            "rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors duration-200 motion-reduce:transition-none",
             ink
-              ? "border-paper/20 text-paper/65"
-              : "border-ink/15 text-ink/60",
+              ? "border-paper/20 text-paper/65 hover:border-paper/50 hover:text-paper"
+              : "border-ink/15 text-ink/60 hover:border-blueprint/60 hover:text-ink",
           )}
         >
           {item}

@@ -13,11 +13,13 @@ import { RESUME_FILENAME, RESUME_FILE } from "@/data/resume";
  *
  * The scene sits on the same blueprint paper as the rest of the page, over the
  * same 48px ink module, so it reads as one more plate on the drawing rather
- * than a room of its own. At rest it is one line of type and one button and
- * nothing else: no floor, no document, no decoration. Pressing the button
- * stages the floor, drops a resume page onto it, cracks the ground at the point
- * of impact, holds on the result for two seconds, hands the real PDF to the
- * browser, and then takes the whole scene back down so it can be run again.
+ * than a room of its own. At rest the page hovers over its own shadow,
+ * breathing, and tips toward the pointer; the button and a status line sit in
+ * the clear ground under it. Pressing the button winds the page up and throws
+ * it out through the top of the stage, drops it back onto a floor that has
+ * arrived underneath, cracks the ground at the point of impact, hands the real
+ * PDF to the browser about two seconds after the press, stamps the page, holds
+ * briefly, and then lifts the page back to its hover so it can be run again.
  *
  * ## Why this is not WebGL
  *
@@ -74,12 +76,30 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** What the scene says when nothing is happening. Verified against the file. */
 const RESTING_LABEL = "PDF · Two pages";
 
-const FALL_SECONDS = 1;
-const FALL_START = 0.26;
+/**
+ * The page at rest: hovering a little above its landing point, tipped back, and
+ * breathing. Pressing the button launches it from this pose and the scene ends
+ * by lifting it back here, so the run is a loop rather than an appear/disappear.
+ */
+const HOVER = { y: -14, rotateX: 10, rotateZ: -3 };
+const HOVER_BOB = 9;
+const HOVER_SHADOW = { opacity: 0.3, scale: 0.84 };
+
+/** The wind-up: the page dips, then leaves through the top of the stage. */
+const LAUNCH_AT = 0.04;
+const LAUNCH_SECONDS = 0.46;
+const FALL_SECONDS = 0.78;
+const FALL_START = LAUNCH_AT + LAUNCH_SECONDS + 0.08;
 const IMPACT = FALL_START + FALL_SECONDS;
+/**
+ * The file is handed over as soon as the cracks have run — about two seconds
+ * after the press. It used to wait out the whole hold, which made the visitor
+ * sit through four seconds of theatre before anything was downloaded.
+ */
+const HAND_OVER_AT = IMPACT + 0.55;
 /** Cracks finish drawing about here, so this is when the scene can start holding. */
 const HOLD_AT = IMPACT + 0.82;
-const HOLD_SECONDS = 2;
+const HOLD_SECONDS = 1.3;
 
 /**
  * Where the page comes to rest, measured up from the bottom of the stage.
@@ -201,12 +221,83 @@ export function ResumeImpact() {
   const flashRef = React.useRef<HTMLDivElement>(null);
   const shadowRef = React.useRef<HTMLDivElement>(null);
   const docRef = React.useRef<HTMLDivElement>(null);
-  const controlRef = React.useRef<HTMLDivElement>(null);
+  const controlRef = React.useRef<HTMLButtonElement>(null);
+  const stampRef = React.useRef<HTMLSpanElement>(null);
 
   const runningRef = React.useRef(false);
   const contextRef = React.useRef<gsap.Context | null>(null);
   const timerRef = React.useRef<number | null>(null);
   const fileRef = React.useRef<"unknown" | "present" | "missing">("unknown");
+
+  /** The resting loop: the page and its shadow breathe together. */
+  const startHover = React.useCallback(() => {
+    const doc = docRef.current;
+    const shadow = shadowRef.current;
+    if (!doc || !shadow) return;
+    const loop = {
+      duration: 2.6,
+      ease: "sine.inOut",
+      yoyo: true,
+      repeat: -1,
+    };
+    gsap.to(doc, { y: HOVER.y - HOVER_BOB, ...loop });
+    gsap.to(shadow, { opacity: 0.22, scale: 0.76, ...loop });
+  }, []);
+
+  // Put the page in its resting pose, start the loop, and let the pointer tip
+  // the page while nothing is running. Reduced motion gets the page lying flat
+  // and still.
+  React.useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const doc = docRef.current;
+    const shadow = shadowRef.current;
+    if (!stage || !doc || !shadow) return;
+
+    if (prefersReducedMotion()) {
+      gsap.set(doc, { xPercent: -50, opacity: 1 });
+      gsap.set(shadow, { opacity: 0.4 });
+      return;
+    }
+
+    gsap.set(doc, {
+      xPercent: -50,
+      transformPerspective: 900,
+      opacity: 1,
+      ...HOVER,
+    });
+    gsap.set(shadow, HOVER_SHADOW);
+    startHover();
+
+    // `overwrite: "auto"` only replaces the tilt's own tweens, so the bob on
+    // `y` carries on underneath.
+    const tilt = (rotateX: number, rotateY: number, rotateZ: number) => {
+      if (runningRef.current) return;
+      gsap.to(doc, {
+        rotateX,
+        rotateY,
+        rotateZ,
+        duration: 0.6,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const box = stage.getBoundingClientRect();
+      const nx = (event.clientX - box.left) / box.width - 0.5;
+      const ny = (event.clientY - box.top) / box.height - 0.5;
+      tilt(HOVER.rotateX - ny * 16, nx * 18, HOVER.rotateZ + nx * 4);
+    };
+    const onLeave = () => tilt(HOVER.rotateX, 0, HOVER.rotateZ);
+
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerleave", onLeave);
+    return () => {
+      stage.removeEventListener("pointermove", onMove);
+      stage.removeEventListener("pointerleave", onLeave);
+      gsap.killTweensOf([doc, shadow]);
+    };
+  }, [startHover]);
 
   React.useEffect(
     () => () => {
@@ -216,11 +307,15 @@ export function ResumeImpact() {
     [],
   );
 
-  /** The one place the scene talks to the browser about the file. */
-  const handOver = React.useCallback(() => {
+  /**
+   * The one place the scene talks to the browser about the file. Answers
+   * whether a download was actually started, so the page is only stamped when
+   * there was something to hand over.
+   */
+  const handOver = React.useCallback((): boolean => {
     if (fileRef.current === "missing") {
       setLabel("Resume unavailable");
-      return;
+      return false;
     }
     const anchor = document.createElement("a");
     anchor.href = RESUME_FILE;
@@ -233,6 +328,7 @@ export function ResumeImpact() {
     // "Initiated" is the honest word: the browser does not tell a page whether
     // a download was accepted, saved or cancelled.
     setLabel("Download initiated");
+    return true;
   }, []);
 
   const checkFile = React.useCallback(async () => {
@@ -256,6 +352,7 @@ export function ResumeImpact() {
     const flash = flashRef.current;
     const shadow = shadowRef.current;
     const scene = sceneRef.current;
+    const stamp = stampRef.current;
 
     if (!stage || !doc || !control || runningRef.current) return;
 
@@ -268,7 +365,8 @@ export function ResumeImpact() {
       !ripple ||
       !flash ||
       !shadow ||
-      !scene
+      !scene ||
+      !stamp
     ) {
       runningRef.current = true;
       setPhase("holding");
@@ -299,30 +397,47 @@ export function ResumeImpact() {
     // the landing arrives before the eye has followed it down.
     const drop = doc.offsetHeight + 96;
 
+    // The resting loop and any pointer tilt hand the page over to the timeline.
+    gsap.killTweensOf([doc, shadow]);
+
     contextRef.current = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
-      /* --- A — the stage arrives, the control steps back ---------------- */
-      tl.set(doc, {
-        xPercent: -50,
-        transformPerspective: 900,
-        y: -drop,
-        rotateX: -26,
-        rotateZ: 8,
-        opacity: 0,
-      })
-        .set(impact, { opacity: 0 })
-        .set(shadow, { opacity: 0, scale: 0.55 })
+      /* --- A — the stage arrives, the page winds up and leaves ---------- */
+      tl.set(impact, { opacity: 0 })
+        .set(stamp, { opacity: 0 })
         // The floor arrives before the page does, so there is something under it
         // to fall toward.
         .to(impact, { opacity: 1, duration: 0.46 }, 0)
-        .to(control, { opacity: 0, duration: 0.2, ease: "power1.in" }, 0.06);
+        .to(
+          control,
+          { opacity: 0, scale: 0.94, duration: 0.2, ease: "power1.in" },
+          0,
+        )
+        // `back.in` is the anticipation: the page sinks toward the floor for a
+        // beat before it is thrown up and out through the top of the stage.
+        .to(
+          doc,
+          {
+            y: -drop,
+            rotateX: -26,
+            rotateY: 0,
+            rotateZ: 8,
+            duration: LAUNCH_SECONDS,
+            ease: "back.in(1.6)",
+          },
+          LAUNCH_AT,
+        )
+        .to(
+          shadow,
+          { opacity: 0, scale: 0.55, duration: LAUNCH_SECONDS, ease: "power2.in" },
+          LAUNCH_AT,
+        );
 
       /* --- B — the fall ------------------------------------------------- */
       // `power2.in` is the acceleration; the rotation settles on a slower,
       // steadier curve so the page lands flat rather than snapping to flat.
-      tl.to(doc, { opacity: 1, duration: 0.16, ease: "none" }, FALL_START)
-        .to(doc, { y: 0, duration: FALL_SECONDS, ease: "power2.in" }, FALL_START)
+      tl.to(doc, { y: 0, duration: FALL_SECONDS, ease: "power2.in" }, FALL_START)
         .to(
           doc,
           { rotateX: 0, rotateZ: 0, duration: FALL_SECONDS, ease: "power1.inOut" },
@@ -401,15 +516,36 @@ export function ResumeImpact() {
           IMPACT,
         );
 
-      /* --- D — hold, then hand the file over ---------------------------- */
-      tl.call(() => setPhase("holding"), undefined, HOLD_AT)
-        .to({}, { duration: HOLD_SECONDS }, HOLD_AT)
-        .call(handOver);
+      /* --- D — hand the file over, stamp the page, hold ----------------- */
+      tl.call(
+        () => {
+          if (!handOver()) return;
+          // A rubber stamp: it arrives oversized and comes down onto the page.
+          gsap.fromTo(
+            stamp,
+            { opacity: 0, scale: 1.9, rotate: -24 },
+            { opacity: 1, scale: 1, rotate: -11, duration: 0.24, ease: "power3.in" },
+          );
+        },
+        undefined,
+        HAND_OVER_AT,
+      )
+        // The page takes the stamp: one small press, and back.
+        .to(doc, { scale: 0.975, duration: 0.07, ease: "power2.out" }, HAND_OVER_AT + 0.22)
+        .to(doc, { scale: 1, duration: 0.3, ease: "power3.out" }, HAND_OVER_AT + 0.29)
+        .call(() => setPhase("holding"), undefined, HOLD_AT)
+        .to({}, { duration: HOLD_SECONDS }, HOLD_AT);
 
-      /* --- E — take it all back down ------------------------------------ */
+      /* --- E — the ground closes and the page lifts back to rest -------- */
       const fadeAt = HOLD_AT + HOLD_SECONDS;
       tl.call(() => setPhase("fading"), undefined, fadeAt)
-        .to(doc, { opacity: 0, y: -18, duration: 0.5, ease: "power2.in" }, fadeAt)
+        .to(
+          doc,
+          { ...HOVER, rotateY: 0, duration: 0.7, ease: "power2.inOut" },
+          fadeAt,
+        )
+        .to(shadow, { ...HOVER_SHADOW, duration: 0.7, ease: "power2.inOut" }, fadeAt)
+        .to(stamp, { opacity: 0, duration: 0.4, ease: "power1.in" }, fadeAt + 0.2)
         .to(scuff, { opacity: 0, scale: 0.8, duration: 0.45, ease: "power1.in" }, fadeAt)
         .to(
           branches,
@@ -422,24 +558,27 @@ export function ResumeImpact() {
           fadeAt,
         )
         .to(signals, { opacity: 0, duration: 0.3 }, fadeAt)
+        .to(impact, { opacity: 0, duration: 0.5, ease: "power1.in" }, fadeAt + 0.08)
         .to(
-          [impact, shadow],
-          { opacity: 0, duration: 0.5, ease: "power1.in" },
-          fadeAt + 0.08,
+          control,
+          { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" },
+          fadeAt + 0.4,
         )
-        .to(control, { opacity: 1, duration: 0.4, ease: "power2.out" }, fadeAt + 0.46)
-        // Back to the resting state, so a second press starts from the same
-        // frame the first one did.
-        .set(doc, { y: -drop, rotateX: -26, rotateZ: 8, scaleY: 1, opacity: 0 })
-        .set(shadow, { opacity: 0, scale: 0.55 })
-        .to({}, { duration: 0.16 })
-        .call(() => {
-          runningRef.current = false;
-          setPhase("idle");
-          setLabel(RESTING_LABEL);
-        });
+        // Back in the resting pose, so the loop picks up exactly where the
+        // timeline left the page and a second press starts from the same frame.
+        .call(
+          () => {
+            runningRef.current = false;
+            setPhase("idle");
+            startHover();
+          },
+          undefined,
+          fadeAt + 0.82,
+        )
+        // The confirmation stays readable for a moment after the scene is idle.
+        .call(() => setLabel(RESTING_LABEL), undefined, fadeAt + 2.4);
     }, stage);
-  }, [checkFile, handOver]);
+  }, [checkFile, handOver, startHover]);
 
   const busy = phase !== "idle";
 
@@ -637,20 +776,28 @@ export function ResumeImpact() {
               style={{ transformStyle: "preserve-3d" }}
             >
               <DocumentPage />
+              {/* The stamp the page takes once the file has been handed over.
+                  Blueprint, like every other mark of the drawing office on this
+                  site. GSAP owns its transform, as it does the page's. */}
+              <span
+                ref={stampRef}
+                className="absolute bottom-[10%] right-[8%] rounded-[3px] border-2 border-blueprint px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-blueprint opacity-0"
+              >
+                Issued
+              </span>
             </div>
           </div>
 
-          {/* The control. The only interactive thing in the scene, and the only
-              thing visible while the scene is idle. */}
-          <div
-            ref={controlRef}
-            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4"
-          >
+          {/* The control, in the clear ground under the hovering page. The
+              button steps back while the scene runs; the status line under it
+              stays, so "Download initiated" is on screen when it happens. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex flex-col items-center gap-3 sm:bottom-12 sm:gap-4">
             <button
+              ref={controlRef}
               type="button"
               onClick={play}
               disabled={busy}
-              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border border-ink/25 bg-paper/70 px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-ink backdrop-blur-sm transition-colors hover:border-ink/60 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
+              className="group pointer-events-auto inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-ink px-7 py-3 font-mono text-[11px] uppercase tracking-[0.25em] text-paper transition-colors hover:bg-blueprint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueprint focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -662,16 +809,16 @@ export function ResumeImpact() {
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="transition-transform duration-300 group-hover:translate-y-0.5 motion-reduce:transition-none"
               >
-                <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" />
-                <path d="M14 3v4h4M9 13h6M9 17h4" />
+                <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
               </svg>
-              View Resume
+              Download Resume
             </button>
 
             <p
               aria-live="polite"
-              className="font-mono text-[10px] uppercase tracking-[0.28em] text-ink/60"
+              className="rounded-full bg-paper/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.28em] text-ink/70"
             >
               {label}
             </p>
