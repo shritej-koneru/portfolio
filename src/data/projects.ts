@@ -212,6 +212,9 @@ export const projects: Project[] = [
     description: "Storefront for Uppalapati Farms' ghee.",
     image: cover("uppalapati-farms-ghee"),
     tech: ["JavaScript", "HTML", "CSS"],
+    liveUrl: "https://uppalapatifarms.com",
+    // The client's real storefront on its own domain, not a demo instance.
+    liveKind: "site",
     repoUrl: "https://github.com/shritej-koneru/uppalapati-farms-ghee",
     featured: false,
   },
