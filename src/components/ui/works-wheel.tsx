@@ -86,7 +86,7 @@ const RING_R = 0.7; // ring radius (the ring keeps the size it had before the ca
    swung back left as well as up and down. BOW is that arc's radius; nothing else
    makes the difference between a stack of cards and a wheel seen side on. */
 const BOW = 1.82;
-const TITLE = 0.124; // ring label and front-card title
+const TITLE = 0.086; // ring label and front-card title (0.124 at the old card size, kept the same on screen)
 const INDEX = 0.04; // the index down the right-hand side
 /** Items either side of the front still worth drawing. Past this a card is
     edge-on, and further round it would stack up on the vanishing point. */
