@@ -225,6 +225,9 @@ export const WorksWheel = React.forwardRef<WorksWheelHandle, WorksWheelProps>(
       };
     }, [stage, count]);
 
+    /** Room between the stage's left margin and the front card, for the title. */
+    const sideSpace = stage.w / 2 - metrics.cardW / 2 - stage.w * 0.08 - 24;
+
     // One pass per frame: ease toward the target, then write every transform.
     React.useEffect(() => {
       if (!stage.h) return;
@@ -464,8 +467,15 @@ export const WorksWheel = React.forwardRef<WorksWheelHandle, WorksWheelProps>(
         </div>
         <div
           ref={titleRef}
-          className="pointer-events-none absolute top-1/2 left-[8%] -translate-y-1/2 tracking-tight opacity-0"
-          style={{ fontSize: metrics.title }}
+          className="pointer-events-none absolute top-1/2 left-[8%] -translate-y-1/2 leading-[1.05] tracking-tight text-balance opacity-0"
+          style={{
+            fontSize: metrics.title,
+            // Wrap inside the space left of the front card, so a long name never
+            // runs under it. On a narrow stage there is no such space, so the
+            // title is hidden: the details panel below carries the same name.
+            maxWidth: sideSpace,
+            display: sideSpace < 190 ? "none" : undefined,
+          }}
         >
           {items[active]?.title}
         </div>
