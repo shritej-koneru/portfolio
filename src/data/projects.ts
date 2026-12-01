@@ -58,7 +58,22 @@ export const GITHUB_PROFILE = "https://github.com/shritej-koneru";
  * Add a slug here when its screenshot lands; every other project keeps the
  * generated Digital Blueprint placeholder (scripts/generate-project-covers.mjs).
  */
-const REAL_COVERS = new Set<string>(["equialert", "retroos"]);
+const REAL_COVERS = new Set<string>([
+  "ai-study-assistant",
+  "awssahe",
+  "equialert",
+  "event-management-hub",
+  "expense-tracker",
+  "floatchat-sahe",
+  "friday",
+  "lgc-official-website",
+  "multi-file-conversion",
+  "projectnova",
+  "qr-display-hologram",
+  "retroos",
+  "stocks-api",
+  "uppalapati-farms-ghee",
+]);
 
 const cover = (slug: string) =>
   `/images/projects/${slug}.${REAL_COVERS.has(slug) ? "jpg" : "svg"}`;
@@ -81,9 +96,8 @@ export const projects: Project[] = [
       "FastAPI analytics API for quotes, historical prices and technical indicators (SMA, EMA, RSI, MACD, Bollinger Bands), read from Google Finance and Yahoo Finance with automatic fallback between the two.",
     image: cover("stocks-api"),
     tech: ["Python", "FastAPI", "SQLite", "PostgreSQL"],
-    liveUrl: "https://stocks-api-pfay.onrender.com",
-    // No interface to demo: what is deployed is the API itself.
-    liveKind: "api",
+    // The deployment's search page; the API docs are at /docs on the same host.
+    liveUrl: "https://stocks-api-a62m.onrender.com/dashboard",
     repoUrl: "https://github.com/shritej-koneru/Stocks-API",
   },
   {

@@ -270,10 +270,10 @@ a new entry appears everywhere automatically — including its own page at
 `/work/<slug>`. Projects are eligible for the wheel unless marked
 `featured: false` (those appear under "Also on GitHub").
 
-> **Temporary covers:** the current `public/images/projects/*.svg` files are
-> generated Digital Blueprint placeholders, not screenshots. Regenerate them with
-> `node scripts/generate-project-covers.mjs`, or replace them with real
-> screenshots by updating `image` in `src/data/projects.ts`.
+> **Covers:** every current project has a screenshot cover, listed in
+> `REAL_COVERS` in `src/data/projects.ts`. A slug that is not listed falls back to
+> a generated placeholder, `public/images/projects/<slug>.svg`, made by
+> `node scripts/generate-project-covers.mjs`.
 
 ### GitHub
 
